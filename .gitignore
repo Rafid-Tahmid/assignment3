@@ -1,0 +1,34 @@
+# Maven and Java build output
+target/
+*.class
+
+# IDE and workspace files
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.metadata/
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+key.txt
+application-local.properties
+application-local.yml
+application-local.yaml
+
+# Logs and JVM crash reports
+*.log
+hs_err_pid*
+replay_pid*
+
+# Operating system metadata
+.DS_Store
+.AppleDouble
+Thumbs.db
+Desktop.ini
