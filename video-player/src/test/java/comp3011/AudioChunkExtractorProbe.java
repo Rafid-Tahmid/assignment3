@@ -3,6 +3,7 @@ package comp3011;
 
 import java.nio.file.Path;
 import java.nio.file.Files;
+import java.util.List;
 
 public class AudioChunkExtractorProbe {
 
@@ -22,9 +23,14 @@ public class AudioChunkExtractorProbe {
 		System.out.println("Video start: " + chunk.startSeconds() + " seconds");
 		System.out.println("Duration: " + chunk.durationUs() / 1_000_000.0 + " seconds");
 		try (SubtitleClient client = new SubtitleClient()) {
-			String json = client.transcribe(chunk);
-			System.out.println("Server response:");
-			System.out.println(json);
+			List<SubtitleCue> subtitles = client.transcribe(chunk);
+
+			System.out.println("Subtitles on the video timeline:");
+
+			for (SubtitleCue cue : subtitles) {
+				System.out.printf("%.2f–%.2f seconds: %s%n", cue.startUs() / 1_000_000.0, cue.endUs() / 1_000_000.0,
+						cue.text());
+			}
 		} finally {
 			Files.deleteIfExists(chunk.wavFile());
 		}
