@@ -1,3 +1,4 @@
+//Uploads the WAV to My server http://localhost:8080 and receives JSON
 package comp3011;
 
 import java.io.IOException; //report file reading or network failure

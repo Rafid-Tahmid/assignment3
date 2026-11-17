@@ -1,3 +1,4 @@
+//Extracts a selected section of media audio and saves it as WAV
 package comp3011;
 
 import java.io.ByteArrayInputStream;

@@ -1,3 +1,4 @@
+// Holds the WAV’s location, starting position, and duration
 package comp3011;
 
 import java.nio.file.Path;
