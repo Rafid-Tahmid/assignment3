@@ -12,6 +12,9 @@ target/
 .env.*
 !.env.example
 
+# Local recording used for manual API checks
+/test.m4a
+
 # Local assignment material, working notes, and submission archives
 /Helper folder/
 

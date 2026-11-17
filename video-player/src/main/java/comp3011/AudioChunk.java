@@ -1,0 +1,10 @@
+package comp3011;
+
+import java.nio.file.Path;
+
+public record AudioChunk(Path wavFile, long startUs, long durationUs) {
+
+	public double startSeconds() {
+		return startUs / 1_000_000.0;
+	}
+}

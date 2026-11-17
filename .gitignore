@@ -12,7 +12,7 @@ target/
 .project
 .settings/
 .metadata/
-
+test.mp4
 # Local secrets and environment files
 .env
 .env.*

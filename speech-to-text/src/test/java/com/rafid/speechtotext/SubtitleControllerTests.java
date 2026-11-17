@@ -39,7 +39,6 @@ class SubtitleControllerTests {
 				List.of(new SubtitleResponse.Cue(0.5, 2.5, "Hello everyone.")));
 
 		when(transcriptionService.transcribeSubtitles(any())).thenReturn(response);
-
 		mockMvc.perform(multipart("/api/v1/subtitles").file(audio)).andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 				.andExpect(jsonPath("$.duration").value(3.0)).andExpect(jsonPath("$.subtitles.length()").value(1))
