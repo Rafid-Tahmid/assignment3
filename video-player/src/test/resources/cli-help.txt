@@ -3,6 +3,7 @@ Usage: VideoPlayer [options] [video-file]
 Options:
   -h, --help         Show this help message
   -a, --audio        Play audio
+  -S, --subtitle-frames  Add speech-to-text subtitles to frames
   -x, --maximise     Open the player maximised
   -1, --monitor-1    Open the player on display 1
   -2, --monitor-2    Open the player on display 2

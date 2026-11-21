@@ -1,3 +1,4 @@
+//temp
 package com.rafid.speechtotext.service;
 
 import java.util.List;
@@ -13,11 +14,11 @@ public class StubTranscriptionService implements TranscriptionService {
 
 	@Override
 	public String transcribe(MultipartFile audio) {
-		return "This is a stub transcription.";
+		return "Try the doors on the left, then wait for me by the ticket counter.";
 	}
 
 	@Override
 	public SubtitleResponse transcribeSubtitles(MultipartFile audio) {
-		return new SubtitleResponse(3.0, List.of(new SubtitleResponse.Cue(0.0, 3.0, "This is a stub subtitle.")));
+		return new SubtitleResponse(3.0, List.of(new SubtitleResponse.Cue(0.0, 3.0, "Try the doors on the left, then wait for me by the ticket counter.")));
 	}
 }

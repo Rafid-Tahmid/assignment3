@@ -14,6 +14,7 @@ package comp3011;
 
 import java.io.File;
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -23,9 +24,11 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import org.bytedeco.javacv.FFmpegFrameGrabber;
+import org.bytedeco.javacv.Frame;
 
 import javafx.animation.AnimationTimer;
 import javafx.scene.image.Image;
+import javafx.scene.image.PixelBuffer;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import java.util.concurrent.Future;
@@ -45,10 +48,13 @@ import java.util.concurrent.Future;
 public class VideoPlayerModel {
 	private static final long NO_SEEK_REQUEST = -1;
 	private static final long FIVE_SECONDS_US = 5_000_000L;
+	private static final long SUBTITLE_CHUNK_US = 10_000_000L;
+	private static final long SUBTITLE_PREFETCH_US = 4_000_000L;
+	private static final long SUBTITLE_RETRY_DELAY_NANOS = TimeUnit.SECONDS.toNanos(2);
+	private final FrameSubtitler subtitleRenderer = new FrameSubtitler();
 
 	private final List<FrameProcessor> frameProcessors = new ArrayList<>();
 	private final SubtitleTimeline subtitleTimeline = new SubtitleTimeline();
-	private String lastSubtitleText = "";
 	private final BiConsumer<Integer, Integer> videoSizeChangedHandler;
 	private final Consumer<Image> frameReadyHandler;
 	private final Consumer<String> statusChangedHandler;
@@ -76,11 +82,17 @@ public class VideoPlayerModel {
 	private long logicalPlaybackBaseUs;
 	private Long firstVideoTimestampUs;
 	private long relativeSeekBaseUs = NO_SEEK_REQUEST;
-	private int[] presentationPixels = new int[0];
+	private PixelBuffer<IntBuffer> presentationBuffer;
+	private WritableImage presentationImage;
+	private Frame subtitleFrame;
+	// JavaFX owns the last displayed frame so it can redraw it while paused.
+	private FramePacket presentedFrame;
+	private long presentedTimestampUs;
 	private final SubtitleWorker subtitleWorker = new SubtitleWorker();
-	private final boolean subtitleProbeEnabled = Boolean.getBoolean("comp3011.subtitleProbe");
+	private boolean subtitlesEnabled;
 	private Future<List<SubtitleCue>> subtitleTask;
-	private boolean firstChunkRequested;
+	private long requestedSubtitleChunkUs = NO_SEEK_REQUEST;
+	private long subtitleRetryAfterNanos = System.nanoTime();
 
 	public VideoPlayerModel(boolean audioEnabled, List<EffectOption> effectOptions,
 			BiConsumer<Integer, Integer> videoSizeChangedHandler, Consumer<Image> frameReadyHandler,
@@ -103,9 +115,9 @@ public class VideoPlayerModel {
 			return;
 		}
 		cancelSubtitleRequest();
+		releasePresentedFrame();
 		videoFile = file;
 		subtitleTimeline.clear();
-		lastSubtitleText = "";
 		videoDurationUs = NO_SEEK_REQUEST;
 		videoFrameDurationUs = 0;
 		// Seeking the same file must preserve the user's window size and position.
@@ -155,6 +167,18 @@ public class VideoPlayerModel {
 		return audioOutputEnabled;
 	}
 
+	public boolean isSubtitlesEnabled() {
+		return subtitlesEnabled;
+	}
+
+	public void setSubtitlesEnabled(boolean enabled) {
+		if (subtitlesEnabled == enabled) {
+			return;
+		}
+		subtitlesEnabled = enabled;
+		renderPresentedFrame();
+	}
+
 	public void stopPlayback() {
 		retireSession();
 		currentTimestampUs = 0;
@@ -165,7 +189,7 @@ public class VideoPlayerModel {
 		notifyPlaybackStateChanged();
 	}
 
-	public void shutdown() { //closes the subtitle worker when exiting the player.
+	public void shutdown() { // closes the subtitle worker when exiting the player.
 		if (!closed) {
 			closed = true;
 			retireSession();
@@ -185,6 +209,13 @@ public class VideoPlayerModel {
 
 	private void seekTo(long timestampUs) {
 		long logicalTimestampUs = clampSeekTimestamp(timestampUs);
+		long targetChunkUs = (logicalTimestampUs / SUBTITLE_CHUNK_US) * SUBTITLE_CHUNK_US;
+		if (targetChunkUs != requestedSubtitleChunkUs && !subtitleTimeline.hasChunk(targetChunkUs)
+				&& (subtitleTask == null || subtitleTask.state() != Future.State.SUCCESS)) {
+			// Give an uncached seek target priority over an obsolete request or retry
+			// delay.
+			cancelSubtitleRequest();
+		}
 		startPlayback(displayableSeekTimestamp(logicalTimestampUs), pauseRequested, logicalTimestampUs);
 	}
 
@@ -218,10 +249,11 @@ public class VideoPlayerModel {
 			}
 			FrameDecoder.MediaInfo media = active.mediaInfo();
 			if (media != null) {
-				if (subtitleProbeEnabled) {
-					checkFirstSubtitleChunk();
-				}
 				videoDurationUs = media.durationUs();
+				if (subtitlesEnabled && media.hasAudio()) {
+					updateSubtitleChunks();
+				}
+
 			}
 			InfoVideo video = active.videoInfo();
 			if (video != null && !sizeNotified) {
@@ -229,10 +261,14 @@ public class VideoPlayerModel {
 				sizeNotified = true;
 				videoSizeChangedHandler.accept(video.imageWidth(), video.imageHeight());
 			}
-			try (FramePacket frame = active.pollFrame()) {
-				if (frame != null) {
-					displayFrame(active, frame, video);
+			FramePacket frame = active.pollFrame();
+			if (frame != null) {
+				FramePacket previous = presentedFrame;
+				presentedFrame = frame;
+				if (previous != null) {
+					previous.close();
 				}
+				displayFrame(active, frame, video);
 			}
 			if (active.isFinished()) {
 				finishPlayback();
@@ -243,24 +279,49 @@ public class VideoPlayerModel {
 		}
 	}
 
-	private void checkFirstSubtitleChunk() {
-		if (!firstChunkRequested) {
-			subtitleTask = subtitleWorker.request(videoFile.toPath(), 0L, 10_000_000L);
-			firstChunkRequested = true;
+	private void updateSubtitleChunks() {
+		if (subtitleTask != null) {
+			if (!subtitleTask.isDone()) {
+				return;
+			}
+
+			if (subtitleTask.state() == Future.State.SUCCESS) {
+				List<SubtitleCue> cues = subtitleTask.resultNow();
+				subtitleTimeline.storeChunk(requestedSubtitleChunkUs, cues);
+				if (pauseRequested) {
+					renderPresentedFrame();
+				}
+				PlaybackDiagnostics.log("Loaded %d subtitle cues for %ds%n", cues.size(),
+						requestedSubtitleChunkUs / 1_000_000L);
+			} else if (subtitleTask.state() == Future.State.FAILED) {
+				System.err.printf("Subtitle chunk %ds failed: %s%n", requestedSubtitleChunkUs / 1_000_000L,
+						subtitleTask.exceptionNow().getClass().getSimpleName());
+				subtitleRetryAfterNanos = System.nanoTime() + SUBTITLE_RETRY_DELAY_NANOS;
+			}
+
+			subtitleTask = null;
+		}
+		// This makes the subtitle worker request chunks using that same timestamp.
+		// Before a new frame arrives, it can still use the requested seek position to
+		// start fetching.
+		long subtitleTimeUs = firstVideoTimestampUs == null ? currentTimestampUs : presentedTimestampUs;
+		long chunkStartUs = (subtitleTimeUs / SUBTITLE_CHUNK_US) * SUBTITLE_CHUNK_US;
+		long nextChunkStartUs = chunkStartUs + SUBTITLE_CHUNK_US;
+		if (!pauseRequested && subtitleTimeline.hasChunk(chunkStartUs)
+				&& nextChunkStartUs - subtitleTimeUs <= SUBTITLE_PREFETCH_US) {
+			chunkStartUs = nextChunkStartUs;
 		}
 
-		if (subtitleTask == null || !subtitleTask.isDone()) {
+		if (subtitleTimeline.hasChunk(chunkStartUs) || System.nanoTime() - subtitleRetryAfterNanos < 0
+				|| (videoDurationUs != NO_SEEK_REQUEST && chunkStartUs >= videoDurationUs)) {
 			return;
 		}
 
-		if (subtitleTask.state() == Future.State.SUCCESS) {
-			List<SubtitleCue> cues = subtitleTask.resultNow();
-			subtitleTimeline.storeChunk(0L, cues);
-			System.out.println("Loaded " + cues.size() + " subtitle cues");
-		} else if (subtitleTask.state() == Future.State.FAILED) {
-			System.err.println("Subtitle request failed: " + subtitleTask.exceptionNow().getClass().getSimpleName());
-		}
-		subtitleTask = null;
+		PlaybackDiagnostics.log("Requesting subtitle chunk %ds at playback %.2fs%n", chunkStartUs / 1_000_000L,
+				currentTimestampUs / 1_000_000.0);
+		subtitleTask = subtitleWorker.request(videoFile.toPath(), chunkStartUs, SUBTITLE_CHUNK_US);
+
+		requestedSubtitleChunkUs = chunkStartUs;
 	}
 
 	private void cancelSubtitleRequest() {
@@ -268,7 +329,8 @@ public class VideoPlayerModel {
 			subtitleTask.cancel(true);
 			subtitleTask = null;
 		}
-		firstChunkRequested = false;
+		requestedSubtitleChunkUs = NO_SEEK_REQUEST;
+		subtitleRetryAfterNanos = System.nanoTime();
 	}
 
 	private void displayFrame(PlaybackSession active, FramePacket frame, InfoVideo video) {
@@ -279,35 +341,95 @@ public class VideoPlayerModel {
 		currentTimestampUs = clampSeekTimestamp(
 				logicalPlaybackBaseUs + Math.max(0, frame.info().timestampUs() - firstVideoTimestampUs));
 
-		String subtitleText = subtitleTimeline.textAt(currentTimestampUs);
-		if (!subtitleText.equals(lastSubtitleText)) {
-			System.out.println("Subtitle: " + (subtitleText.isEmpty() ? "(clear)" : subtitleText));
-			lastSubtitleText = subtitleText;
-		}
 		// Preserve the exact requested base after a paused seek, including at EOF.
 		if (!pauseRequested) {
 			relativeSeekBaseUs = NO_SEEK_REQUEST;
 		}
-		if (video != null && video.intFrameRate() > 0 && frame.info().frameNumber() % video.intFrameRate() == 0) {
+		if (PlaybackDiagnostics.ENABLED && video != null && video.intFrameRate() > 0
+				&& frame.info().frameNumber() % video.intFrameRate() == 0) {
 			long headroomUs = active.displayedHeadroomUs();
-			System.out.printf("Frame headroom is %s%5dus\u001B[0m out of %dus spare.%n",
+			PlaybackDiagnostics.log("Frame headroom is %s%5dus\u001B[0m out of %dus spare.%n",
 					headroomUs < 0 ? "\u001B[31m" : "\u001B[32m", headroomUs, video.frameDurationUs());
 		}
-		int pixelCount = Math.multiplyExact(frame.frame().imageWidth, frame.frame().imageHeight);
-		if (presentationPixels.length < pixelCount) {
-			presentationPixels = new int[pixelCount];
+		// This makes the caption follow the actual frame on screen.
+		presentedTimestampUs = clampSeekTimestamp(frame.info().timestampUs());
+		renderPresentedFrame();
+	}
+
+	private void renderPresentedFrame() {
+		if (presentedFrame == null) {
+			return;
 		}
-		frameReadyHandler.accept(copyImage(frame, presentationPixels));
+
+		Frame frame = presentedFrame.frame();
+		String text = subtitlesEnabled ? subtitleTimeline.textAt(presentedTimestampUs) : "";
+		if (!text.isBlank()) {
+			// Keep the original pixels available for a subtitle toggle while paused.
+			frame = copyForSubtitles(frame);
+			subtitleRenderer.setText(text);
+			subtitleRenderer.process(frame, presentedFrame.info());
+		}
+		publishFrame(frame);
+	}
+
+	private Frame copyForSubtitles(Frame source) {
+		if (subtitleFrame == null || subtitleFrame.imageWidth != source.imageWidth
+				|| subtitleFrame.imageHeight != source.imageHeight || subtitleFrame.imageStride != source.imageStride
+				|| subtitleFrame.imageChannels != source.imageChannels || subtitleFrame.imageDepth != source.imageDepth) {
+			releaseSubtitleFrame();
+			subtitleFrame = new Frame(source.imageWidth, source.imageHeight, source.imageDepth,
+					source.imageChannels, source.imageStride);
+		}
+		ByteBuffer sourcePixels = ((ByteBuffer) source.image[0]).duplicate().clear();
+		ByteBuffer targetPixels = (ByteBuffer) subtitleFrame.image[0];
+		targetPixels.put(0, sourcePixels, 0, Math.min(sourcePixels.capacity(), targetPixels.capacity()));
+		return subtitleFrame;
+	}
+
+	private void publishFrame(Frame frame) {
+		if (presentationBuffer == null || presentationBuffer.getWidth() != frame.imageWidth
+				|| presentationBuffer.getHeight() != frame.imageHeight) {
+			IntBuffer pixels = IntBuffer.allocate(Math.multiplyExact(frame.imageWidth, frame.imageHeight));
+			presentationBuffer = new PixelBuffer<>(frame.imageWidth, frame.imageHeight, pixels,
+					PixelFormat.getIntArgbPreInstance());
+			presentationImage = new WritableImage(presentationBuffer);
+		}
+		presentationBuffer.updateBuffer(buffer -> {
+			writeArgb(frame, buffer.getBuffer().array());
+			return null;
+		});
+		frameReadyHandler.accept(presentationImage);
+	}
+
+	private void releaseSubtitleFrame() {
+		if (subtitleFrame != null) {
+			subtitleFrame.close();
+			subtitleFrame = null;
+		}
+	}
+
+	private void releasePresentedFrame() {
+		if (presentedFrame != null) {
+			presentedFrame.close();
+			presentedFrame = null;
+		}
 	}
 
 	static Image copyImage(FramePacket packet) {
 		return copyImage(packet, new int[Math.multiplyExact(packet.frame().imageWidth, packet.frame().imageHeight)]);
 	}
 
-	// The model reuses argb; PixelWriter copies it into each image's independent
-	// storage.
+	// PixelWriter copies the converted pixels into an independent snapshot.
 	static Image copyImage(FramePacket packet, int[] argb) {
-		var frame = packet.frame();
+		Frame frame = packet.frame();
+		writeArgb(frame, argb);
+		WritableImage image = new WritableImage(frame.imageWidth, frame.imageHeight);
+		image.getPixelWriter().setPixels(0, 0, frame.imageWidth, frame.imageHeight, PixelFormat.getIntArgbPreInstance(),
+				argb, 0, frame.imageWidth);
+		return image;
+	}
+
+	private static void writeArgb(Frame frame, int[] argb) {
 		ByteBuffer pixels = ((ByteBuffer) frame.image[0]).duplicate();
 		pixels.clear();
 		int destination = 0;
@@ -320,10 +442,6 @@ public class VideoPlayerModel {
 				argb[destination++] = 0xff000000 | (red << 16) | (green << 8) | blue;
 			}
 		}
-		WritableImage image = new WritableImage(frame.imageWidth, frame.imageHeight);
-		image.getPixelWriter().setPixels(0, 0, frame.imageWidth, frame.imageHeight, PixelFormat.getIntArgbPreInstance(),
-				argb, 0, frame.imageWidth);
-		return image;
 	}
 
 	private void finishPlayback() {
@@ -355,8 +473,10 @@ public class VideoPlayerModel {
 		return previous;
 	}
 
-	private void retireSession() { //cancels any pending subtitle request when playback stops, finishes, or fails.
+	private void retireSession() { // cancels any pending subtitle request when playback stops, finishes, or fails.
 		cancelSubtitleRequest();
+		releasePresentedFrame();
+		releaseSubtitleFrame();
 		PlaybackSession previous = detachSession();
 		if (previous != null) {
 			lifecycle.execute(() -> awaitRetired(previous));
@@ -369,6 +489,7 @@ public class VideoPlayerModel {
 			// Native extraction must finish off JavaFX and outside cancellable decoder
 			// tasks.
 			FFmpegFrameGrabber.tryLoad();
+			PlaybackDiagnostics.configureFFmpeg();
 			// A rapid seek/stop may already have cancelled this queued generation.
 			next.start();
 		} catch (Exception | Error e) {

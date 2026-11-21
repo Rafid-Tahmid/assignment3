@@ -51,6 +51,7 @@ public final class SubtitleClient implements AutoCloseable {
 				HttpRequest.BodyPublishers.ofString(footer, StandardCharsets.UTF_8));
 
 		HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(30))
+				.header("X-Subtitle-Start-Us", Long.toString(chunk.startUs()))
 				.header("Content-Type", "multipart/form-data; boundary=" + boundary)
 				.header("Accept", "application/json").POST(body).build();
 

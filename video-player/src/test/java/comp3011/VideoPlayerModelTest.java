@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import java.awt.GraphicsEnvironment;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -23,6 +24,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javafx.application.Platform;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelFormat;
 import org.bytedeco.javacv.FFmpegFrameGrabber;
 import org.bytedeco.javacv.FFmpegFrameRecorder;
 import org.bytedeco.javacv.Frame;
@@ -64,8 +67,8 @@ class VideoPlayerModelTest {
 
     @Test
     void seekingKeepsTheWindowSizeUntilAnotherFileIsOpened() throws Exception {
-        Path first = video("first.avi", 32, 24);
-        Path second = video("second.avi", 48, 16);
+        Path first = video("first.avi", 32, 24, 720);
+        Path second = video("second.avi", 48, 16, 720);
         VideoPlayerModel model = onJavaFX(() -> new VideoPlayerModel(false, List.of(),
                 (width, height) -> sizes.add(List.of(width, height)),
                 image -> { if (image != null) images.incrementAndGet(); },
@@ -98,12 +101,62 @@ class VideoPlayerModelTest {
             assertEquals(List.of(List.of(32, 24), List.of(48, 16)), sizes,
                     "Opening another file must announce its dimensions");
         } finally {
-            onJavaFX(() -> { model.shutdown(); return null; });
-            // Wait for native owners before JUnit deletes their input files on Windows.
-            var field = VideoPlayerModel.class.getDeclaredField("lifecycle");
-            field.setAccessible(true);
-            assertTrue(((ExecutorService) field.get(model)).awaitTermination(10, SECONDS));
+            shutdown(model);
         }
+    }
+
+    @Test
+    void togglingSubtitlesRedrawsTheSamePausedFrame() throws Exception {
+        Path clip = video("pause.avi", 160, 90, 120);
+        AtomicReference<Image> displayed = new AtomicReference<>();
+        VideoPlayerModel model = onJavaFX(() -> new VideoPlayerModel(false, List.of(),
+                (width, height) -> {}, image -> {
+                    if (image != null) {
+                        displayed.set(image);
+                        images.incrementAndGet();
+                    }
+                }, status::set, (playing, paused) -> {}, enabled -> {}));
+        var timelineField = VideoPlayerModel.class.getDeclaredField("subtitleTimeline");
+        timelineField.setAccessible(true);
+
+        try {
+            nextImage(() -> model.play(clip.toFile()));
+            onJavaFX(() -> {
+                model.togglePause();
+                int[] clean = pixels(displayed.get());
+                SubtitleTimeline timeline = (SubtitleTimeline) timelineField.get(model);
+                timeline.storeChunk(0, List.of(new SubtitleCue(0, 5_000_000, "CC")));
+
+                model.setSubtitlesEnabled(true);
+                int[] withSubtitle = pixels(displayed.get());
+                assertFalse(Arrays.equals(clean, withSubtitle), "Enabling must draw on the paused frame");
+
+                model.setSubtitlesEnabled(false);
+                assertArrayEquals(clean, pixels(displayed.get()), "Disabling must restore the original frame");
+
+                model.setSubtitlesEnabled(true);
+                assertArrayEquals(withSubtitle, pixels(displayed.get()), "The same paused frame must be redrawn");
+                return null;
+            });
+        } finally {
+            shutdown(model);
+        }
+    }
+
+    private static int[] pixels(Image image) {
+        int width = (int) image.getWidth();
+        int height = (int) image.getHeight();
+        int[] pixels = new int[width * height];
+        image.getPixelReader().getPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
+        return pixels;
+    }
+
+    private static void shutdown(VideoPlayerModel model) throws Exception {
+        onJavaFX(() -> { model.shutdown(); return null; });
+        // Wait for native owners before JUnit deletes their input files on Windows.
+        var field = VideoPlayerModel.class.getDeclaredField("lifecycle");
+        field.setAccessible(true);
+        assertTrue(((ExecutorService) field.get(model)).awaitTermination(10, SECONDS));
     }
 
     private void nextImage(Runnable action) throws Exception {
@@ -126,7 +179,7 @@ class VideoPlayerModelTest {
         return result.get(10, SECONDS);
     }
 
-    private Path video(String name, int width, int height) throws Exception {
+    private Path video(String name, int width, int height, int frameCount) throws Exception {
         Path file = directory.resolve(name);
         try (FFmpegFrameRecorder recorder = new FFmpegFrameRecorder(file.toFile(), width, height);
                 Frame frame = new Frame(width, height, Frame.DEPTH_UBYTE, 3)) {
@@ -136,7 +189,7 @@ class VideoPlayerModelTest {
             recorder.setPixelFormat(AV_PIX_FMT_BGR24);
             recorder.start();
             ByteBuffer pixels = (ByteBuffer) frame.image[0];
-            for (int number = 0; number < 720; number++) {
+            for (int number = 0; number < frameCount; number++) {
                 for (int i = 0; i < pixels.capacity(); i++) {
                     pixels.put(i, (byte) number);
                 }

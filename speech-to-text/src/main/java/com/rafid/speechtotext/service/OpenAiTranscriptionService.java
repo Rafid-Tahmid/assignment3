@@ -3,9 +3,19 @@ package com.rafid.speechtotext.service;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Collections;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import com.rafid.speechtotext.model.SubtitleResponse;
 import com.rafid.speechtotext.model.OpenAiTranscriptionResponse;
+import com.rafid.speechtotext.service.SubtitleExcerptMatcher.CachedChunk;
+import com.rafid.speechtotext.service.SubtitleExcerptMatcher.Signature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,6 +44,17 @@ public class OpenAiTranscriptionService implements TranscriptionService {
 
 	private final RestClient restClient;
 	private final GlobalStatsService globalStatsService;
+	// This stores up to 512 subtitle results in server memory. When it fills up, it
+	// drops the result used least recently.
+	private static final int MAX_CACHED_CHUNKS = 512;
+
+	private final Map<String, CachedChunk> subtitleCache = Collections
+			.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
+				@Override
+				protected boolean removeEldestEntry(Map.Entry<String, CachedChunk> eldest) {
+					return size() > MAX_CACHED_CHUNKS;
+				}
+			});
 
 	public OpenAiTranscriptionService(RestClient.Builder restClientBuilder, GlobalStatsService globalStatsService,
 			@Value("${OPENAI_API_KEY}") String apiKey) {
@@ -55,9 +76,29 @@ public class OpenAiTranscriptionService implements TranscriptionService {
 	public String transcribe(MultipartFile audio) {
 		return requestTranscription(audio).text();
 	}
-	
+
 	@Override
 	public SubtitleResponse transcribeSubtitles(MultipartFile audio) {
+		byte[] audioBytes = readAudioBytes(audio);
+		String cacheKey = subtitleCacheKey(audioBytes);
+		CachedChunk cached = subtitleCache.get(cacheKey);
+
+		if (cached != null) {
+			return cached.response();
+		}
+
+		Signature signature = SubtitleExcerptMatcher.signature(audioBytes);
+		if (signature != null) {
+			List<CachedChunk> cachedChunks;
+			synchronized (subtitleCache) {
+				cachedChunks = List.copyOf(subtitleCache.values());
+			}
+			SubtitleResponse excerpt = SubtitleExcerptMatcher.find(signature, cachedChunks);
+			if (excerpt != null) {
+				return cacheSubtitles(cacheKey, null, excerpt);
+			}
+		}
+
 		OpenAiTranscriptionResponse response = requestTranscription(audio);
 
 		if (response.segments() == null) {
@@ -73,10 +114,33 @@ public class OpenAiTranscriptionService implements TranscriptionService {
 				continue;
 			}
 
-			subtitles.add(new SubtitleResponse.Cue(segment.start(), segment.end(), segment.text().strip()));
+			subtitles.addAll(SubtitleCueSplitter.split(segment, response.words()));
 		}
 
-		return new SubtitleResponse(response.duration(), List.copyOf(subtitles));
+		SubtitleResponse result = new SubtitleResponse(response.duration(), List.copyOf(subtitles));
+		return cacheSubtitles(cacheKey, signature, result);
+	}
+
+	private SubtitleResponse cacheSubtitles(String key, Signature signature, SubtitleResponse response) {
+		CachedChunk previous = subtitleCache.putIfAbsent(key, new CachedChunk(signature, response));
+		return previous == null ? response : previous.response();
+	}
+
+	private static byte[] readAudioBytes(MultipartFile audio) {
+		try {
+			return audio.getBytes();
+		} catch (IOException exception) {
+			throw new UncheckedIOException("Could not read audio for subtitle caching", exception);
+		}
+	}
+
+	private static String subtitleCacheKey(byte[] audioBytes) {
+		try {
+			byte[] hash = MessageDigest.getInstance("SHA-256").digest(audioBytes);
+			return HexFormat.of().formatHex(hash);
+		} catch (NoSuchAlgorithmException exception) {
+			throw new IllegalStateException("SHA-256 is unavailable", exception);
+		}
 	}
 
 	/*
@@ -105,7 +169,7 @@ public class OpenAiTranscriptionService implements TranscriptionService {
 		 * Log only safe request metadata. Never log the API key, audio contents or
 		 * returned transcription.
 		 */
-		logger.info("OpenAI transcription request started: {} bytes, content type {}", audio.getSize(),
+		logger.debug("OpenAI transcription request started: {} bytes, content type {}", audio.getSize(),
 				audio.getContentType());
 
 		try {
@@ -125,7 +189,7 @@ public class OpenAiTranscriptionService implements TranscriptionService {
 
 			globalStatsService.recordAudioUsage(durationSeconds);
 
-			logger.info("OpenAI transcription request completed in {} ms with {} characters", elapsedMillis(startedAt),
+			logger.debug("OpenAI transcription request completed in {} ms with {} characters", elapsedMillis(startedAt),
 					response.text().length());
 
 			return response;

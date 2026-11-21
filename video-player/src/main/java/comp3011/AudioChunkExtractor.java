@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
 
 import org.bytedeco.javacv.FFmpegFrameGrabber;
 import org.bytedeco.javacv.Frame;
@@ -45,14 +46,22 @@ public final class AudioChunkExtractor {
 			grabber.setSampleMode(FrameGrabber.SampleMode.SHORT);
 			grabber.setSampleRate(SAMPLE_RATE);
 			grabber.setAudioChannels(1);
+			long openStartedAt = System.nanoTime();
+			PlaybackDiagnostics.log("Subtitle chunk %d us: opening audio input%n", startUs);
 			grabber.start();
+			PlaybackDiagnostics.log("Subtitle chunk %d us: opened audio input in %d ms%n", startUs,
+					TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - openStartedAt));
 
 			if (!grabber.hasAudio()) {
 				throw new IOException("Media file has no audio stream");
 			}
 
 			if (startUs > 0) {
+				long seekStartedAt = System.nanoTime();
+				PlaybackDiagnostics.log("Subtitle chunk %d us: starting FFmpeg audio seek%n", startUs);
 				grabber.setAudioTimestamp(startUs);
+				PlaybackDiagnostics.log("Subtitle chunk %d us: FFmpeg audio seek finished in %d ms%n", startUs,
+						TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - seekStartedAt));
 			}
 
 			while (true) {

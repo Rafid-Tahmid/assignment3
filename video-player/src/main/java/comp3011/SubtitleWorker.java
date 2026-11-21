@@ -70,6 +70,10 @@ public final class SubtitleWorker implements AutoCloseable {
 				}
 
 				try (SubtitleClient client = new SubtitleClient(endpoint)) {
+					PlaybackDiagnostics.log("Uploading subtitle chunk %ds (%d ms of audio)%n",
+							TimeUnit.MICROSECONDS.toSeconds(startUs),
+							TimeUnit.MICROSECONDS.toMillis(chunk.durationUs()));
+
 					return client.transcribe(chunk);
 				}
 			} finally { // Deletes the temporary audio after success or failure. Closing the

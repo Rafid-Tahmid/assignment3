@@ -86,12 +86,13 @@ class CommandLineControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"-ax2sns", "--audio --maximise --monitor-2 -sns"})
+    @ValueSource(strings = {"-ax2Ssns", "--audio --maximise --monitor-2 --subtitle-frames -sns"})
     void launchOptionsWorkAlongsideEffects(String options) {
         CommandLineController cli = parseWithVideo(options.split(" "));
 
         assertValidLaunch(cli);
         assertTrue(cli.isAudioRequested());
+        assertTrue(cli.isSubtitlesRequested());
         assertTrue(cli.isMaximiseRequested());
         assertEquals(Integer.valueOf(2), cli.getDisplayId());
         assertEquals(List.of(SCRATCH, NUMBER, SCRATCH), cli.getEffectOptions());

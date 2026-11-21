@@ -25,122 +25,128 @@ import javafx.scene.input.KeyEvent;
  * The controller part of the video player model-view-controller architecture.
  * 
  * <p>
- * Wires up events from the {@link VideoPlayerView} to the {@link VideoPlayerModel}.
- * This includes button actions, keyboard shortcuts and display resizing.
+ * Wires up events from the {@link VideoPlayerView} to the
+ * {@link VideoPlayerModel}. This includes button actions, keyboard shortcuts
+ * and display resizing.
  * </p>
  */
 public class VideoPlayerController {
-    private final VideoPlayerModel model;
-    private final VideoPlayerView view;
-    private final BiConsumer<Integer, Integer> videoSizeChangedHandler;
+	private final VideoPlayerModel model;
+	private final VideoPlayerView view;
+	private final BiConsumer<Integer, Integer> videoSizeChangedHandler;
 
-    public VideoPlayerController(
-            boolean audioEnabled,
-            List<EffectOption> effectOptions,
-            BiConsumer<Integer, Integer> videoSizeChangedHandler) {
-        this.view = new VideoPlayerView();
-        this.videoSizeChangedHandler = videoSizeChangedHandler;
-        model = new VideoPlayerModel(
-                audioEnabled,
-                effectOptions,
-                this::onVideoSizeChanged,
-                this::onFrameReady,
-                this::onStatusChanged,
-                this::onPlaybackStateChanged,
-                this::onAudioOutputStateChanged);
+	public VideoPlayerController(boolean audioEnabled, List<EffectOption> effectOptions,
+			BiConsumer<Integer, Integer> videoSizeChangedHandler) {
+		this.view = new VideoPlayerView();
+		this.videoSizeChangedHandler = videoSizeChangedHandler;
+		model = new VideoPlayerModel(audioEnabled, effectOptions, this::onVideoSizeChanged, this::onFrameReady,
+				this::onStatusChanged, this::onPlaybackStateChanged, this::onAudioOutputStateChanged);
 
-        view.getStartOverButton().setOnAction(_ -> startOver());
-        view.getBackFiveButton().setOnAction(_ -> backFiveSeconds());
-        view.getPausePlayButton().setOnAction(_ -> togglePause());
-        view.getForwardFiveButton().setOnAction(_ -> forwardFiveSeconds());
-        view.getStopButton().setOnAction(_ -> stopAndExit());
-        view.getAudioButton().setOnAction(_ -> toggleAudioOutput());
-        view.showAudioEnabled(model.isAudioOutputEnabled());
-    }
+		view.getStartOverButton().setOnAction(_ -> startOver());
+		view.getBackFiveButton().setOnAction(_ -> backFiveSeconds());
+		view.getPausePlayButton().setOnAction(_ -> togglePause());
+		view.getForwardFiveButton().setOnAction(_ -> forwardFiveSeconds());
+		view.getStopButton().setOnAction(_ -> stopAndExit());
+		view.getAudioButton().setOnAction(_ -> toggleAudioOutput());
+		view.getSubtitleButton().setOnAction(_ -> toggleSubtitles());
+		view.showAudioEnabled(model.isAudioOutputEnabled());
+	}
 
-    public void installKeyboardShortcuts(Scene scene) {
-        scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.ESCAPE) {
-                stopAndExit();
-                event.consume();
-            } else if (event.getCode() == KeyCode.SPACE) {
-                togglePause();
-                event.consume();
-            } else if (event.getCode() == KeyCode.LEFT) {
-                backFiveSeconds();
-                event.consume();
-            } else if (event.getCode() == KeyCode.RIGHT) {
-                forwardFiveSeconds();
-                event.consume();
-            } else if (event.getCode() == KeyCode.HOME) {
-                startOver();
-                event.consume();
-            } else if (event.getCode() == KeyCode.A) {
-                toggleAudioOutput();
-                event.consume();
-            }
-        });
-    }
+	public void installKeyboardShortcuts(Scene scene) {
+		scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+			if (event.getCode() == KeyCode.ESCAPE) {
+				stopAndExit();
+				event.consume();
+			} else if (event.getCode() == KeyCode.SPACE) {
+				togglePause();
+				event.consume();
+			} else if (event.getCode() == KeyCode.LEFT) {
+				backFiveSeconds();
+				event.consume();
+			} else if (event.getCode() == KeyCode.RIGHT) {
+				forwardFiveSeconds();
+				event.consume();
+			} else if (event.getCode() == KeyCode.HOME) {
+				startOver();
+				event.consume();
+			} else if (event.getCode() == KeyCode.A) {
+				toggleAudioOutput();
+				event.consume();
+			} else if (event.getCode() == KeyCode.S) {
+				toggleSubtitles();
+				event.consume();
+			}
+		});
+	}
 
-    public VideoPlayerView getView() {
-        return view;
-    }
+	public void setSubtitlesEnabled(boolean enabled) {
+		model.setSubtitlesEnabled(enabled);
+		view.showSubtitlesEnabled(enabled);
+	}
 
-    public void play(File file) {
-        view.setPlaybackControlsDisabled(false);
-        model.play(file);
-    }
+	private void toggleSubtitles() {
+		setSubtitlesEnabled(!model.isSubtitlesEnabled());
+	}
 
-    public void shutdown() {
-        model.shutdown();
-    }
+	public VideoPlayerView getView() {
+		return view;
+	}
 
-    private void startOver() {
-        model.startOver();
-    }
+	public void play(File file) {
+		view.setPlaybackControlsDisabled(false);
+		model.play(file);
+	}
 
-    private void backFiveSeconds() {
-        model.backFiveSeconds();
-    }
+	public void shutdown() {
+		model.shutdown();
+	}
 
-    private void togglePause() {
-        model.togglePause();
-    }
+	private void startOver() {
+		model.startOver();
+	}
 
-    private void forwardFiveSeconds() {
-        model.forwardFiveSeconds();
-    }
+	private void backFiveSeconds() {
+		model.backFiveSeconds();
+	}
 
-    private void toggleAudioOutput() {
-        model.toggleAudioOutput();
-    }
+	private void togglePause() {
+		model.togglePause();
+	}
 
-    private void stopAndExit() {
-        model.stopPlayback();
-        javafx.application.Platform.exit();
-    }
+	private void forwardFiveSeconds() {
+		model.forwardFiveSeconds();
+	}
 
-    private void onVideoSizeChanged(int width, int height) {
-        videoSizeChangedHandler.accept(width, height);
-    }
+	private void toggleAudioOutput() {
+		model.toggleAudioOutput();
+	}
 
-    private void onFrameReady(Image image) {
-        view.setImage(image);
-    }
+	private void stopAndExit() {
+		model.stopPlayback();
+		javafx.application.Platform.exit();
+	}
 
-    private void onStatusChanged(String status) {
-        view.setStatus(status);
-    }
+	private void onVideoSizeChanged(int width, int height) {
+		videoSizeChangedHandler.accept(width, height);
+	}
 
-    private void onPlaybackStateChanged(boolean playing, boolean paused) {
-        if (playing && !paused) {
-            view.showPauseAction();
-        } else {
-            view.showPlayAction();
-        }
-    }
+	private void onFrameReady(Image image) {
+		view.setImage(image);
+	}
 
-    private void onAudioOutputStateChanged(boolean audioOutputEnabled) {
-        view.showAudioEnabled(audioOutputEnabled);
-    }
+	private void onStatusChanged(String status) {
+		view.setStatus(status);
+	}
+
+	private void onPlaybackStateChanged(boolean playing, boolean paused) {
+		if (playing && !paused) {
+			view.showPauseAction();
+		} else {
+			view.showPlayAction();
+		}
+	}
+
+	private void onAudioOutputStateChanged(boolean audioOutputEnabled) {
+		view.showAudioEnabled(audioOutputEnabled);
+	}
 }

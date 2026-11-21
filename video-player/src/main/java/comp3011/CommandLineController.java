@@ -32,6 +32,7 @@ public class CommandLineController {
 
 	private boolean helpRequested;
 	private boolean audioRequested;
+	private boolean subtitlesRequested;
 	private boolean maximiseRequested;
 	private Integer displayId;
 	private File videoFile;
@@ -72,6 +73,10 @@ public class CommandLineController {
 		return audioRequested;
 	}
 
+	public boolean isSubtitlesRequested() {
+		return subtitlesRequested;
+	}
+
 	public boolean isMaximiseRequested() {
 		return maximiseRequested;
 	}
@@ -93,7 +98,8 @@ public class CommandLineController {
 				setDisplayId(1);
 			} else if ("-2".equals(arg) || "--monitor-2".equals(arg)) {
 				setDisplayId(2);
-
+			} else if ("--subtitle-frames".equals(arg)) {
+				subtitlesRequested = true;
 			} else if (arg.startsWith("--")) {
 				EffectOption effect = EffectOption.fromLongOption(arg);
 				if (effect == null) {
@@ -110,7 +116,9 @@ public class CommandLineController {
 			}
 		}
 
-		if (videoFiles.size() > 1) {
+		if (videoFiles.size() > 1)
+
+		{
 			errorMessage = "Usage: VideoPlayer [options] [video-file]";
 		} else if (videoFiles.size() == 1) {
 			videoFile = new File(videoFiles.get(0));
@@ -140,6 +148,7 @@ public class CommandLineController {
 			switch (option) {
 			case 'h' -> helpRequested = true;
 			case 'a' -> audioRequested = true;
+			case 'S' -> subtitlesRequested = true;
 			case 'x' -> maximiseRequested = true;
 			case '1' -> setDisplayId(1);
 			case '2' -> setDisplayId(2);
@@ -163,6 +172,7 @@ public class CommandLineController {
 		System.out.println("Options:");
 		System.out.println("  -h, --help         Show this help message");
 		System.out.println("  -a, --audio        Play audio");
+		System.out.println("  -S, --subtitle-frames  Add speech-to-text subtitles to frames");
 		System.out.println("  -x, --maximise     Open the player maximised");
 		System.out.println("  -1, --monitor-1    Open the player on display 1");
 		System.out.println("  -2, --monitor-2    Open the player on display 2");

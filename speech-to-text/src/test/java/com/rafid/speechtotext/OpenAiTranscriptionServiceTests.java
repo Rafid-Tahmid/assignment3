@@ -2,6 +2,8 @@ package com.rafid.speechtotext;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import com.rafid.speechtotext.service.GlobalStatsService;
 import com.rafid.speechtotext.service.OpenAiTranscriptionService;
@@ -163,6 +165,10 @@ class OpenAiTranscriptionServiceTests {
 		SubtitleResponse result = service.transcribeSubtitles(audio);
 
 		assertEquals(expectedCount, result.subtitles().size());
+		assertEquals(result, service.transcribeSubtitles(audio));
+
+		MockMultipartFile renamedAudio = new MockMultipartFile("audio", "renamed.wav", "audio/wav", new byte[] { 1 });
+		assertEquals(result, service.transcribeSubtitles(renamedAudio));
 		assertEquals(2.0, result.duration(), 0.000001);
 
 		if (expectedCount == 1) {
@@ -174,6 +180,71 @@ class OpenAiTranscriptionServiceTests {
 		}
 
 		assertEquals(2.0, stats.getUsageSeconds(), 0.000001);
+		server.verify();
+	}
+
+	@Test
+	void splitsALongCueAtPunctuationUsingTheNextWordsTimestamp() {
+		RestClient.Builder builder = RestClient.builder();
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		GlobalStatsService stats = new GlobalStatsService();
+		OpenAiTranscriptionService service = new OpenAiTranscriptionService(builder, stats,
+				UUID.randomUUID().toString());
+		MockMultipartFile audio = new MockMultipartFile("audio", "recording.wav", "audio/wav", new byte[] { 1 });
+
+		String first = "Meet outside the station at sunset,";
+		String second = "and make sure everyone has a ticket before we board.";
+		String text = first + " " + second;
+		String[] tokens = text.split(" ");
+		String wordsJson = IntStream
+				.range(0, tokens.length).mapToObj(i -> "{\"word\":\"%s\",\"start\":%s,\"end\":%s}"
+						.formatted(tokens[i].replaceAll("[,.]", ""), i * 0.4, i * 0.4 + 0.35))
+				.collect(Collectors.joining(","));
+		server.expect(requestTo("https://api.openai.com/v1/audio/transcriptions")).andRespond(withSuccess("""
+				{"text":"%s", "duration":6.5, "words":[%s],
+				 "segments":[{"id":0,"start":0.0,"end":6.5,"text":"%s",
+				              "avg_logprob":-0.1,"no_speech_prob":0.0}]}
+				""".formatted(text, wordsJson, text), MediaType.APPLICATION_JSON));
+
+		SubtitleResponse result = service.transcribeSubtitles(audio);
+
+		assertEquals(2, result.subtitles().size());
+		assertEquals(first, result.subtitles().get(0).text());
+		assertEquals(2.35, result.subtitles().get(0).end(), 0.000001);
+		assertEquals(second, result.subtitles().get(1).text());
+		assertEquals(2.4, result.subtitles().get(1).start(), 0.000001);
+		assertEquals(6.5, stats.getUsageSeconds(), 0.000001);
+		server.verify();
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "true, 2", "false, 1" })
+	void splitsAnOverlongDurationOnlyWhenUsableWordTimingsExist(boolean hasWordTimings, int expectedCount) {
+		RestClient.Builder builder = RestClient.builder();
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		OpenAiTranscriptionService service = new OpenAiTranscriptionService(builder, new GlobalStatsService(),
+				UUID.randomUUID().toString());
+		MockMultipartFile audio = new MockMultipartFile("audio", "recording.wav", "audio/wav", new byte[] { 1 });
+		String wordsJson = hasWordTimings ? """
+				{"word":"Wait","start":0.0,"end":0.8},
+				{"word":"for","start":3.2,"end":3.6},
+				{"word":"me","start":7.8,"end":8.6}
+				""" : "";
+		server.expect(requestTo("https://api.openai.com/v1/audio/transcriptions")).andRespond(withSuccess("""
+				{"text":"Wait for me.", "duration":9.0, "words":[%s],
+				 "segments":[{"id":0,"start":0.0,"end":9.0,"text":"Wait for me.",
+				              "avg_logprob":-0.1,"no_speech_prob":0.0}]}
+				""".formatted(wordsJson), MediaType.APPLICATION_JSON));
+
+		SubtitleResponse result = service.transcribeSubtitles(audio);
+
+		assertEquals(expectedCount, result.subtitles().size());
+		if (hasWordTimings) {
+			assertEquals(new SubtitleResponse.Cue(0.0, 3.6, "Wait for"), result.subtitles().get(0));
+			assertEquals(new SubtitleResponse.Cue(7.8, 8.8, "me."), result.subtitles().get(1));
+		} else {
+			assertEquals(new SubtitleResponse.Cue(0.0, 9.0, "Wait for me."), result.subtitles().get(0));
+		}
 		server.verify();
 	}
 
