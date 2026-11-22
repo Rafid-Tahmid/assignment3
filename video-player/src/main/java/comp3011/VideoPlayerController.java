@@ -49,11 +49,15 @@ public class VideoPlayerController {
 		view.getStopButton().setOnAction(_ -> stopAndExit());
 		view.getAudioButton().setOnAction(_ -> toggleAudioOutput());
 		view.getSubtitleButton().setOnAction(_ -> toggleSubtitles());
+		view.configureEffects(effectOptions, model::setEffectOptions);
 		view.showAudioEnabled(model.isAudioOutputEnabled());
 	}
 
 	public void installKeyboardShortcuts(Scene scene) {
 		scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+			if (view.isEffectsMenuShowing()) {
+				return;
+			}
 			if (event.getCode() == KeyCode.ESCAPE) {
 				stopAndExit();
 				event.consume();

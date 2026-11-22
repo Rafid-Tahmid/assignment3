@@ -1,3 +1,5 @@
+// OpenAI Codex assisted with testing this project.
+
 
 /*
  * when two subtitles meet at exactly 32 seconds, the second one should take over immediately.

@@ -1,3 +1,5 @@
+// OpenAI Codex assisted with testing this project.
+
 //Manually exercises those pieces together
 package comp3011;
 

@@ -1,3 +1,5 @@
+// OpenAI Codex assisted with testing this project.
+
 /*
  * COMP3011 Assignment 2 regression tests.
  * Author: Rafid — a1933540

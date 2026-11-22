@@ -10,6 +10,10 @@
  */
 package comp3011;
 
+import java.util.List;
+import java.util.function.Consumer;
+
+import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
@@ -19,11 +23,16 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
@@ -44,6 +53,10 @@ import javafx.scene.shape.StrokeLineCap;
  */
 public class VideoPlayerView {
 	private static final int ICON_SIZE = 28;
+	private static final Color CONTROL_ICON_COLOR = Color.web("#e5edf7");
+	private static final PseudoClass SUBTITLES_ON = PseudoClass.getPseudoClass("subtitles-on");
+	private static final List<EffectOption> OLD_FILM = List.of(
+			EffectOption.BLACK_AND_WHITE, EffectOption.SCRATCH, EffectOption.DUST, EffectOption.VIGNETTE);
 
 	private final ImageView imageView = new ImageView();
 	private final Label statusLabel = new Label("No video loaded");
@@ -58,6 +71,7 @@ public class VideoPlayerView {
 	private final Button stopButton;
 	private final Button audioButton;
 	private final Button subtitleButton;
+	private final MenuButton effectsButton = new MenuButton("Effects");
 
 	public VideoPlayerView() {
 		imageView.setPreserveRatio(true);
@@ -77,21 +91,31 @@ public class VideoPlayerView {
 		stopButton = iconButton(createStopIcon());
 		audioButton = iconButton(createAudioIcon(false));
 		subtitleButton = iconButton(createSubtitleIcon(false));
+		subtitleButton.setAccessibleText("Turn subtitles on");
+		effectsButton.getStyleClass().add("effects-button");
+		effectsButton.setAccessibleText("Playback effects");
 
 		setPlaybackControlsDisabled(true);
 
-		HBox controls = new HBox(10, startOverButton, backFiveButton, pausePlayButton, forwardFiveButton, stopButton,
-				audioButton, subtitleButton, statusLabel);
-
-		controls.setPadding(new Insets(10));
+		HBox controls = new HBox(6, startOverButton, backFiveButton, pausePlayButton, forwardFiveButton, stopButton,
+				audioButton, subtitleButton, effectsButton, statusLabel);
+		controls.getStyleClass().add("glass-toolbar");
+		controls.setAlignment(Pos.CENTER_LEFT);
+		statusLabel.getStyleClass().add("player-status");
+		statusLabel.setMinWidth(0);
+		statusLabel.setMaxWidth(Double.MAX_VALUE);
+		HBox.setHgrow(statusLabel, Priority.ALWAYS);
 
 		BorderPane content = new BorderPane();
+		content.getStyleClass().add("player-shell");
 		content.setCenter(videoPane);
 		content.setBottom(controls);
+		BorderPane.setMargin(controls, new Insets(8, 12, 12, 12));
 
 		configureTooltipLabel();
 
 		root = new StackPane(content, tooltipLayer);
+		root.getStylesheets().add(VideoPlayerView.class.getResource("player.css").toExternalForm());
 		setButtonTooltips();
 	}
 
@@ -127,6 +151,36 @@ public class VideoPlayerView {
 		return subtitleButton;
 	}
 
+	void configureEffects(List<EffectOption> launchEffects, Consumer<List<EffectOption>> onChange) {
+		List<EffectOption> initial = List.copyOf(launchEffects);
+		ToggleGroup choices = new ToggleGroup();
+		addEffectChoice("None", List.of(), initial, choices, onChange);
+		addEffectChoice("Old film", OLD_FILM, initial, choices, onChange);
+		if (initial.size() > 1 && !initial.equals(OLD_FILM)) {
+			addEffectChoice("Launch effects", initial, initial, choices, onChange);
+		}
+		effectsButton.getItems().add(new SeparatorMenuItem());
+		for (EffectOption effect : EffectOption.values()) {
+			addEffectChoice(effect.label(), List.of(effect), initial, choices, onChange);
+		}
+	}
+
+	private void addEffectChoice(String label, List<EffectOption> options, List<EffectOption> initial,
+			ToggleGroup choices, Consumer<List<EffectOption>> onChange) {
+		RadioMenuItem item = new RadioMenuItem(label);
+		item.setToggleGroup(choices);
+		item.setSelected(options.equals(initial));
+		item.setOnAction(_ -> {
+			item.setSelected(true);
+			onChange.accept(options);
+		});
+		effectsButton.getItems().add(item);
+	}
+
+	boolean isEffectsMenuShowing() {
+		return effectsButton.isShowing();
+	}
+
 	public void setStatus(String status) {
 		statusLabel.setText(status);
 	}
@@ -152,7 +206,10 @@ public class VideoPlayerView {
 	}
 
 	public void showSubtitlesEnabled(boolean enabled) {
-		subtitleButton.setGraphic(createSubtitleIcon(enabled));
+		Node icon = createSubtitleIcon(enabled);
+		icon.setMouseTransparent(true);
+		subtitleButton.setGraphic(icon);
+		subtitleButton.pseudoClassStateChanged(SUBTITLES_ON, enabled);
 		subtitleButton.setAccessibleText(enabled ? "Turn subtitles off" : "Turn subtitles on");
 	}
 
@@ -164,6 +221,7 @@ public class VideoPlayerView {
 		stopButton.setDisable(disabled);
 		audioButton.setDisable(disabled);
 		subtitleButton.setDisable(disabled);
+		effectsButton.setDisable(disabled);
 	}
 
 	// There are a bunch of tooltip handling methods starting from here. We want to
@@ -177,7 +235,7 @@ public class VideoPlayerView {
 		setButtonTooltip(forwardFiveButton, "[RIGHT]");
 		setButtonTooltip(stopButton, "[ESC]");
 		setButtonTooltip(audioButton, "[A]");
-		setButtonTooltip(subtitleButton, "[S]");
+		setButtonTooltip(subtitleButton, "Subtitles [S]");
 	}
 
 	private void setButtonTooltip(Button button, String text) {
@@ -199,8 +257,7 @@ public class VideoPlayerView {
 
 		tooltipLabel.setVisible(false);
 		tooltipLabel.setMouseTransparent(true);
-		tooltipLabel.setStyle("-fx-background-color: #ffffdc;" + "-fx-border-color: #8a8a8a;" + "-fx-border-width: 1;"
-				+ "-fx-padding: 4 7 4 7;" + "-fx-font-size: 12px;" + "-fx-text-fill: black;");
+		tooltipLabel.getStyleClass().add("player-tooltip");
 	}
 
 	private void showTooltip(String text, double sceneX, double sceneY) {
@@ -228,6 +285,7 @@ public class VideoPlayerView {
 		Button button = new Button();
 		icon.setMouseTransparent(true);
 		button.setGraphic(icon);
+		button.getStyleClass().add("transport-button");
 		button.setPickOnBounds(true);
 		button.setFocusTraversable(false);
 		button.setMinSize(42, 36);
@@ -258,13 +316,13 @@ public class VideoPlayerView {
 																										// empty top
 																										// right
 		loop.setFill(null);
-		loop.setStroke(Color.BLACK);
+		loop.setStroke(CONTROL_ICON_COLOR);
 		loop.setStrokeWidth(2.25);
 		loop.setStrokeLineCap(StrokeLineCap.ROUND);
 
 		Polygon arrowHead = clockwise ? new Polygon(18, 5, 11.5, 1.5, 11.5, 8.5)
 				: new Polygon(10, 5, 16.5, 1.5, 16.5, 8.5);
-		arrowHead.setFill(Color.BLACK);
+		arrowHead.setFill(CONTROL_ICON_COLOR);
 
 		pane.getChildren().addAll(loop, arrowHead);
 
@@ -274,7 +332,7 @@ public class VideoPlayerView {
 			label.setMinSize(ICON_SIZE, ICON_SIZE);
 			label.setPrefSize(ICON_SIZE, ICON_SIZE);
 			label.setMaxSize(ICON_SIZE, ICON_SIZE);
-			label.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: black;");
+			label.getStyleClass().add("seek-label");
 			label.setMouseTransparent(true);
 			pane.getChildren().add(label);
 		}
@@ -286,7 +344,7 @@ public class VideoPlayerView {
 	private Canvas createPauseIcon() {
 		Canvas canvas = new Canvas(ICON_SIZE, ICON_SIZE);
 		GraphicsContext gc = canvas.getGraphicsContext2D();
-		gc.setFill(Color.BLACK);
+		gc.setFill(CONTROL_ICON_COLOR);
 		gc.fillRect(9, 7, 4, 14);
 		gc.fillRect(16, 7, 4, 14);
 		return canvas;
@@ -296,7 +354,7 @@ public class VideoPlayerView {
 	private Canvas createPlayIcon() {
 		Canvas canvas = new Canvas(ICON_SIZE, ICON_SIZE);
 		GraphicsContext gc = canvas.getGraphicsContext2D();
-		gc.setFill(Color.BLACK);
+		gc.setFill(CONTROL_ICON_COLOR);
 		gc.fillPolygon(new double[] { 10, 10, 21 }, new double[] { 7, 21, 14 }, 3);
 		return canvas;
 	}
@@ -305,7 +363,7 @@ public class VideoPlayerView {
 	private Canvas createStopIcon() {
 		Canvas canvas = new Canvas(ICON_SIZE, ICON_SIZE);
 		GraphicsContext gc = canvas.getGraphicsContext2D();
-		gc.setFill(Color.BLACK);
+		gc.setFill(CONTROL_ICON_COLOR);
 		gc.fillRect(9, 9, 11, 11);
 		return canvas;
 	}
@@ -318,7 +376,7 @@ public class VideoPlayerView {
 		pane.setMaxSize(ICON_SIZE, ICON_SIZE);
 
 		Polygon speaker = new Polygon(5, 11, 10, 11, 16, 6, 16, 22, 10, 17, 5, 17);
-		speaker.setFill(Color.BLACK);
+		speaker.setFill(CONTROL_ICON_COLOR);
 		pane.getChildren().add(speaker);
 
 		if (audioEnabled) {
@@ -336,13 +394,13 @@ public class VideoPlayerView {
 
 	private Node createSubtitleIcon(boolean enabled) {
 		Label letters = new Label("CC");
-		letters.setStyle("-fx-font-size: 12px; -fx-font-weight: bold;");
+		letters.getStyleClass().add("subtitle-label");
 		StackPane icon = new StackPane(letters);
 		icon.setPrefSize(ICON_SIZE, ICON_SIZE);
 
 		if (!enabled) {
 			Line slash = new Line(0, 0, 17, 15);
-			slash.setStroke(Color.DIMGRAY);
+			slash.setStroke(Color.web("#9baabd"));
 			slash.setStrokeWidth(1.6);
 			icon.getChildren().add(slash);
 		}
@@ -354,7 +412,7 @@ public class VideoPlayerView {
 		SVGPath wave = new SVGPath();
 		wave.setContent(content);
 		wave.setFill(null);
-		wave.setStroke(Color.BLACK);
+		wave.setStroke(CONTROL_ICON_COLOR);
 		wave.setStrokeWidth(2.0);
 		wave.setStrokeLineCap(StrokeLineCap.ROUND);
 		return wave;
@@ -363,7 +421,7 @@ public class VideoPlayerView {
 	// Helper to draw a cross over the speaker indicating that we're muted.
 	private Line audioLine(double startX, double startY, double endX, double endY) {
 		Line line = new Line(startX, startY, endX, endY);
-		line.setStroke(Color.BLACK);
+		line.setStroke(CONTROL_ICON_COLOR);
 		line.setStrokeWidth(2.0);
 		line.setStrokeLineCap(StrokeLineCap.ROUND);
 		return line;

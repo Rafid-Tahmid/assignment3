@@ -1,3 +1,5 @@
+// OpenAI Codex assisted with testing this project.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540
@@ -136,6 +138,48 @@ class VideoPlayerModelTest {
 
                 model.setSubtitlesEnabled(true);
                 assertArrayEquals(withSubtitle, pixels(displayed.get()), "The same paused frame must be redrawn");
+                return null;
+            });
+        } finally {
+            shutdown(model);
+        }
+    }
+
+    @Test
+    void changingEffectsRedrawsThePausedVideoNearItsCurrentPosition() throws Exception {
+        Path clip = video("effects.avi", 160, 90, 240);
+        AtomicReference<Image> displayed = new AtomicReference<>();
+        AtomicReference<Boolean> paused = new AtomicReference<>();
+        VideoPlayerModel model = onJavaFX(() -> new VideoPlayerModel(false, List.of(),
+                (width, height) -> {}, image -> {
+                    if (image != null) {
+                        displayed.set(image);
+                        images.incrementAndGet();
+                    }
+                }, status::set, (playing, isPaused) -> paused.set(isPaused), enabled -> {}));
+        var timestamp = VideoPlayerModel.class.getDeclaredField("presentedTimestampUs");
+        timestamp.setAccessible(true);
+
+        try {
+            nextImage(() -> model.play(clip.toFile()));
+            nextImage(() -> {
+                model.togglePause();
+                model.forwardFiveSeconds();
+            });
+            long seekPosition = onJavaFX(() -> timestamp.getLong(model));
+            assertTrue(seekPosition > 4_000_000L);
+            nextImage(() -> model.setEffectOptions(List.of(EffectOption.NUMBER)));
+            onJavaFX(() -> {
+                assertEquals(Boolean.TRUE, paused.get());
+                assertEquals(seekPosition, timestamp.getLong(model), 100_000);
+                assertTrue(Arrays.stream(pixels(displayed.get())).anyMatch(pixel -> pixel == 0xffffffff));
+                return null;
+            });
+
+            nextImage(() -> model.setEffectOptions(List.of()));
+            onJavaFX(() -> {
+                assertEquals(Boolean.TRUE, paused.get());
+                assertFalse(Arrays.stream(pixels(displayed.get())).anyMatch(pixel -> pixel == 0xffffffff));
                 return null;
             });
         } finally {

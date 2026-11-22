@@ -15,7 +15,6 @@ package comp3011;
 import java.io.File;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -53,7 +52,8 @@ public class VideoPlayerModel {
 	private static final long SUBTITLE_RETRY_DELAY_NANOS = TimeUnit.SECONDS.toNanos(2);
 	private final FrameSubtitler subtitleRenderer = new FrameSubtitler();
 
-	private final List<FrameProcessor> frameProcessors = new ArrayList<>();
+	private List<EffectOption> effectOptions = List.of();
+	private List<FrameProcessor> frameProcessors = List.of();
 	private final SubtitleTimeline subtitleTimeline = new SubtitleTimeline();
 	private final BiConsumer<Integer, Integer> videoSizeChangedHandler;
 	private final Consumer<Image> frameReadyHandler;
@@ -104,9 +104,20 @@ public class VideoPlayerModel {
 		this.statusChangedHandler = statusChangedHandler;
 		this.playbackStateChangedHandler = playbackStateChangedHandler;
 		this.audioOutputStateChangedHandler = audioOutputStateChangedHandler;
-		// Keep construction order and instance identity, including repeated effects.
-		for (EffectOption option : effectOptions) {
-			frameProcessors.add(option.createProcessor());
+		setEffectOptions(effectOptions);
+	}
+
+	public void setEffectOptions(List<EffectOption> options) {
+		if (closed || effectOptions.equals(options)) {
+			return;
+		}
+		List<EffectOption> selected = List.copyOf(options);
+		// Each session receives its own selection. Normal seeks reuse these instances.
+		frameProcessors = selected.stream().map(EffectOption::createProcessor).toList();
+		effectOptions = selected;
+		if (playbackOpen) {
+			long positionUs = firstVideoTimestampUs == null ? currentTimestampUs : presentedTimestampUs;
+			seekTo(positionUs);
 		}
 	}
 

@@ -1,3 +1,5 @@
+// OpenAI Codex assisted with testing this project.
+
 package com.rafid.speechtotext;
 
 import java.util.List;

@@ -1,0 +1,111 @@
+/* OpenAI Codex assisted with the design and styling of the glass toolbar and Effects menu. */
+
+.player-shell {
+    -fx-background-color: linear-gradient(to bottom, #0b111a, #192533);
+}
+
+.glass-toolbar {
+    -fx-padding: 8;
+    -fx-background-color: linear-gradient(to bottom, rgba(142, 168, 194, 0.23), rgba(72, 98, 125, 0.15));
+    -fx-background-radius: 15;
+    -fx-border-color: rgba(197, 219, 241, 0.25);
+    -fx-border-radius: 15;
+}
+
+.transport-button,
+.effects-button {
+    -fx-background-color: rgba(197, 219, 241, 0.10);
+    -fx-background-insets: 0;
+    -fx-background-radius: 9;
+    -fx-border-color: rgba(197, 219, 241, 0.13);
+    -fx-border-radius: 9;
+    -fx-cursor: hand;
+}
+
+.transport-button:hover,
+.effects-button:hover,
+.effects-button:showing {
+    -fx-background-color: rgba(197, 219, 241, 0.24);
+}
+
+.transport-button:pressed {
+    -fx-background-color: rgba(197, 219, 241, 0.32);
+}
+
+.transport-button:subtitles-on {
+    -fx-background-color: rgba(99, 225, 205, 0.22);
+    -fx-border-color: rgba(118, 235, 215, 0.72);
+}
+
+.seek-label,
+.subtitle-label {
+    -fx-text-fill: #e5edf7;
+    -fx-font-weight: bold;
+}
+
+.seek-label {
+    -fx-font-size: 11px;
+}
+
+.subtitle-label {
+    -fx-font-size: 12px;
+}
+
+.transport-button:subtitles-on .subtitle-label {
+    -fx-text-fill: #a3f3e5;
+}
+
+.effects-button {
+    -fx-min-height: 36;
+    -fx-padding: 0 8 0 10;
+    -fx-font-weight: bold;
+}
+
+.effects-button > .label {
+    -fx-text-fill: #e5edf7;
+}
+
+.effects-button .arrow {
+    -fx-background-color: #a8bbd0;
+}
+
+.effects-button:focused {
+    -fx-border-color: #8dc8d4;
+}
+
+.context-menu {
+    -fx-background-color: #1e2b39;
+    -fx-background-insets: 0;
+    -fx-background-radius: 11;
+    -fx-border-color: #41566a;
+    -fx-border-radius: 11;
+    -fx-padding: 5;
+}
+
+.menu-item:focused {
+    -fx-background-color: #354e62;
+    -fx-background-radius: 5;
+}
+
+.menu-item > .label {
+    -fx-text-fill: #e5edf7;
+}
+
+.radio-menu-item:checked > .left-container > .radio {
+    -fx-background-color: #a3f3e5;
+}
+
+.player-status {
+    -fx-padding: 0 7;
+    -fx-text-fill: #c6d4e3;
+}
+
+.player-tooltip {
+    -fx-padding: 4 8;
+    -fx-background-color: #243345;
+    -fx-background-radius: 6;
+    -fx-border-color: #52697e;
+    -fx-border-radius: 6;
+    -fx-font-size: 12px;
+    -fx-text-fill: #e5edf7;
+}
