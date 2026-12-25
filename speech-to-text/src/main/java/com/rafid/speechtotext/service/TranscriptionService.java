@@ -1,3 +1,5 @@
+// Interface shared by the OpenAI and local transcription services.
+
 
 package com.rafid.speechtotext.service;
 

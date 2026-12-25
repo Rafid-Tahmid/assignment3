@@ -1,3 +1,5 @@
+// Checks that moving frames between workers keeps their pixels and order intact.
+
 // OpenAI Codex assisted with testing this project.
 
 

@@ -1,3 +1,5 @@
+// Starts shutdown once and gives the HTTP response time to go out first.
+
 package com.rafid.speechtotext.service;
 
 import java.time.Duration;

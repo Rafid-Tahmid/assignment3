@@ -1,3 +1,5 @@
+// Uses a mock OpenAI server to check uploads, usage and subtitle timing.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

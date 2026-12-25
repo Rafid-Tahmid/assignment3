@@ -1,3 +1,5 @@
+// One worker stage that applies its group of effects in order before passing the frame on.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540

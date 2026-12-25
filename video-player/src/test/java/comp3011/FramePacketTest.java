@@ -1,3 +1,5 @@
+// Checks that a frame copy owns its pixels and can be closed safely.
+
 // OpenAI Codex assisted with testing this project.
 
 

@@ -1,3 +1,5 @@
+// Checks that Spring starts with the default transcription service wired up.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

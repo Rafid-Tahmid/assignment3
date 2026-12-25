@@ -1,3 +1,5 @@
+<!-- How to build the player, use its controls and run the playback tests. -->
+
 # COMP3011 Assignment 2 — Video Player
 
 Rafid — a1933540

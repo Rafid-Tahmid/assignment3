@@ -1,3 +1,5 @@
+// Matches a WAV excerpt to cached chunks and adjusts their cue times.
+
 package com.rafid.speechtotext.service;
 
 import com.rafid.speechtotext.model.SubtitleResponse;
@@ -39,7 +41,8 @@ final class SubtitleExcerptMatcher {
     private record Match(CachedChunk chunk, int offset, int start, int end, double error) {
     }
 
-    static Signature signature(byte[] wav) {
+    static Signature signature(byte[] wav) { // divides the audio into tiny 10-millisecond slices. For each slice, it
+                                             // records how loud it is and how much the sound changes.
         try (AudioInputStream input = AudioSystem.getAudioInputStream(new ByteArrayInputStream(wav))) {
             AudioFormat format = input.getFormat();
             if (!AudioFormat.Encoding.PCM_SIGNED.equals(format.getEncoding())
@@ -124,7 +127,11 @@ final class SubtitleExcerptMatcher {
         return new SubtitleResponse(query.duration(), List.copyOf(subtitles));
     }
 
+    // slides the uploaded audio along each saved chunk and
+    // compares those numbers. find() can use one saved
+    // chunk or join two, as long as they cover the whole upload.
     private static void findMatches(Signature query, CachedChunk chunk, Match[] prefixes, Match[] suffixes) {
+
         int cachedLength = chunk.signature().length();
         int frameCount = query.length();
         for (int offset = MIN_MATCH_FRAMES - cachedLength; offset <= frameCount - MIN_MATCH_FRAMES; offset++) {
@@ -145,6 +152,10 @@ final class SubtitleExcerptMatcher {
         }
     }
 
+    // matchError() compares the energy and detail numbers for the overlapping
+    // slices. The closer those numbers are, the lower the error. It rejects alignments
+    // whose average difference is too high or whose energy barely changes. That second
+    // check helps stop quiet sections from matching just because both are quiet.
     private static double matchError(Signature query, Signature cached, int offset, int start, int end) {
         int length = end - start;
         double error = 0;

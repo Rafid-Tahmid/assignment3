@@ -1,3 +1,5 @@
+// Closes the Spring application and exits the JVM.
+
 package com.rafid.speechtotext.service;
 
 import org.springframework.boot.SpringApplication;

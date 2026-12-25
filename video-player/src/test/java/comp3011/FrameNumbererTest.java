@@ -1,3 +1,5 @@
+// Checks that frame digits stay complete and displayed pixels survive buffer reuse.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

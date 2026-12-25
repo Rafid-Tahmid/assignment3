@@ -1,3 +1,5 @@
+// Checks that the extractor writes the requested section of audio to a WAV.
+
 // OpenAI Codex assisted with testing this project.
 
 package comp3011;

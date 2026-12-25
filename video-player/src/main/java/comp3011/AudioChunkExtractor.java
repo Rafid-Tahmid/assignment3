@@ -1,3 +1,5 @@
+// Cuts the requested stretch of video audio into a WAV for subtitles.
+
 //Extracts a selected section of media audio and saves it as WAV
 package comp3011;
 

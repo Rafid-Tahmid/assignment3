@@ -1,3 +1,5 @@
+// Starts the Spring Boot speech server.
+
 package com.rafid.speechtotext;
 
 import org.springframework.boot.SpringApplication;

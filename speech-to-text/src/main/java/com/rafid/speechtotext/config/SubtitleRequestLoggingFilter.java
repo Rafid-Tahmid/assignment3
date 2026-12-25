@@ -1,3 +1,5 @@
+// Logs when a subtitle upload arrives, before the multipart audio is read.
+
 package com.rafid.speechtotext.config;
 
 import java.io.IOException;

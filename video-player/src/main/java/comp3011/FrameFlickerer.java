@@ -1,3 +1,5 @@
+// Changes brightness from frame to frame to mimic projector flicker.
+
 /*
  * Starter code supplied for Adelaide University COMP3011 Assignment 2.
  * Students are free to modify this file for assessment purposes.

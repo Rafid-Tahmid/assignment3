@@ -1,3 +1,5 @@
+// Owns a copied video frame and its timing while it moves through the workers.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540

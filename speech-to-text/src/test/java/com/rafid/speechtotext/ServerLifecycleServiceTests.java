@@ -1,3 +1,5 @@
+// Checks that uptime starts when the web server announces it is ready.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

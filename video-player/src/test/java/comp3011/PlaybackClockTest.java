@@ -1,3 +1,5 @@
+// Checks how the playback clock starts, pauses and follows audio time.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

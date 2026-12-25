@@ -1,3 +1,5 @@
+// Subtitle response with the audio duration and a list of timed cues.
+
 package com.rafid.speechtotext.model;
 
 import java.util.List;

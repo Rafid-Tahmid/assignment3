@@ -1,3 +1,5 @@
+// Input and output token counts returned by the stats endpoint.
+
 package com.rafid.speechtotext.model;
 
 /*

@@ -1,3 +1,5 @@
+// Checks uptime, shutdown responses and the error body when uptime fails.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

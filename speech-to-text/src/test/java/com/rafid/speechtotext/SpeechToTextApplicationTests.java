@@ -1,3 +1,5 @@
+// Smoke test for starting the Spring app with the local stub.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

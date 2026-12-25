@@ -1,3 +1,5 @@
+// Sends uploads to Whisper and reuses cached cues for matching audio.
+
 package com.rafid.speechtotext.service;
 
 import java.time.Duration;
@@ -78,7 +80,7 @@ public class OpenAiTranscriptionService implements TranscriptionService {
 	}
 
 	@Override
-	public SubtitleResponse transcribeSubtitles(MultipartFile audio) {
+	public SubtitleResponse transcribeSubtitles(MultipartFile audio) { // cache lookup
 		byte[] audioBytes = readAudioBytes(audio);
 		String cacheKey = subtitleCacheKey(audioBytes);
 		CachedChunk cached = subtitleCache.get(cacheKey);
@@ -134,8 +136,12 @@ public class OpenAiTranscriptionService implements TranscriptionService {
 		}
 	}
 
+	// calculates the SHA-256 fingerprint from the audio bytes. This is the part
+	// that makes renaming the file work.
 	private static String subtitleCacheKey(byte[] audioBytes) {
 		try {
+			// .digest(audioBytes) feeds the audio bytes into that hasher. It produces a 32-byte
+			// fingerprint. The exact same input bytes always produce the same fingerprint.
 			byte[] hash = MessageDigest.getInstance("SHA-256").digest(audioBytes);
 			return HexFormat.of().formatHex(hash);
 		} catch (NoSuchAlgorithmException exception) {

@@ -1,3 +1,5 @@
+// Checks text responses, upload validation and safe JSON errors.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

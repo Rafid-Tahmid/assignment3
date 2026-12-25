@@ -1,3 +1,5 @@
+// Fields shared by the API's JSON error responses.
+
 package com.rafid.speechtotext.model;
 
 import java.time.Instant;

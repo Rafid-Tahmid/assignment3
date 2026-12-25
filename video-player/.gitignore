@@ -1,3 +1,5 @@
+# Keeps compiled classes, packaged builds and IDE files out of Git.
+
 # Compiled class file
 *.class
 

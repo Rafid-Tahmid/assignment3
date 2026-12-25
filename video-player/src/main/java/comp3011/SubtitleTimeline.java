@@ -1,3 +1,5 @@
+// Stores cues by chunk and looks up the text for the current playback time.
+
 package comp3011;
 
 import java.util.List; //Holds the cues returned for one chunk

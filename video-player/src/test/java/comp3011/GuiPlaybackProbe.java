@@ -1,3 +1,5 @@
+// Runs one player version for the GUI comparison and collects timing and frame samples.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

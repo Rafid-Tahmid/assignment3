@@ -1,3 +1,5 @@
+// Connects the player buttons, keyboard and window events to the model.
+
 /*
  * Starter code supplied for Adelaide University COMP3011 Assignment 2.
  * Students are free to modify this file for assessment purposes.

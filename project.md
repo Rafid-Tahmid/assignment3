@@ -1,3 +1,5 @@
+<!-- Assignment 3 brief, demo requirements and marking rubric. -->
+
 # Assignment 3 : Java Application and Demo
 
 ## Description

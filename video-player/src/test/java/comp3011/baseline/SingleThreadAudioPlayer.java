@@ -1,3 +1,5 @@
+// Original single-thread audio helper kept for the playback comparison.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

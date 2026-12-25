@@ -1,3 +1,5 @@
+<!-- How to run the speech server, use its API and check it against the assignment. -->
+
 # Speech to Text
 
 - The packaged application passed all **11/11 TITAN functional checks** on Java 26.0.2.

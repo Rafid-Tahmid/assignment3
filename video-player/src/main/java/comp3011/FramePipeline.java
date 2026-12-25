@@ -1,3 +1,5 @@
+// Runs effect workers with bounded queues and keeps frames in order.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540

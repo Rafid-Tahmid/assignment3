@@ -1,3 +1,5 @@
+// Maps each effect's short and long flags to its label and processor.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540

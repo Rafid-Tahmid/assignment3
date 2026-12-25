@@ -1,3 +1,5 @@
+// Checks that only one of several simultaneous shutdown requests is accepted.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

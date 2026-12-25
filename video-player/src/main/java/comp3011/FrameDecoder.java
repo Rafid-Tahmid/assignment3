@@ -1,3 +1,5 @@
+// Reads and seeks video with FFmpeg, then queues copied frames and optional audio.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540

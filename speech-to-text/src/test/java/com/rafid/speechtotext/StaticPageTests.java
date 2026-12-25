@@ -1,3 +1,5 @@
+// Checks that the server returns the recorder page at the home URL.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

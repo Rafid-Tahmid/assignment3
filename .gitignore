@@ -1,3 +1,5 @@
+# Keeps build output, editor files and local secrets out of Git.
+
 # Maven and Java build output
 target/
 *.class

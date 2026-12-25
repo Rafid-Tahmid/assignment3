@@ -1,3 +1,5 @@
+// Runs the microphone recorder, uploads the audio and updates the page.
+
 const serverStatus = document.querySelector("#server-status");
 const statusCopy = serverStatus.querySelector(".status-copy");
 const recorderPanel = document.querySelector(".recorder-panel");

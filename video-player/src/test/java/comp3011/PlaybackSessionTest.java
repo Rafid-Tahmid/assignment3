@@ -1,3 +1,5 @@
+// Checks mixed playback timing, pause and seek, and replacing a running session.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

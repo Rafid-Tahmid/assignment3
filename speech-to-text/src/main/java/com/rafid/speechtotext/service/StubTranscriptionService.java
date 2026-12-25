@@ -1,3 +1,5 @@
+// Returns canned transcripts and cues for the local profile.
+
 //temp
 package com.rafid.speechtotext.service;
 

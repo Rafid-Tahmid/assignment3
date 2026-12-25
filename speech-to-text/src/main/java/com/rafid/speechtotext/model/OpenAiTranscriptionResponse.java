@@ -1,3 +1,5 @@
+// Reads transcript text, duration and word or segment timings from OpenAI's JSON.
+
 package com.rafid.speechtotext.model;
 
 import java.util.List;

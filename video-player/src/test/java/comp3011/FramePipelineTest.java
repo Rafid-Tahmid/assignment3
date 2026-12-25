@@ -1,3 +1,5 @@
+// Checks effect order, queue limits and cleanup when a stage fails.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

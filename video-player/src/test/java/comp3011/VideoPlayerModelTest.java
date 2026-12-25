@@ -1,3 +1,5 @@
+// Checks that seeking and paused redraws keep the right image and window size.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

@@ -1,3 +1,5 @@
+// Sets up the outgoing HTTP client with connection and read timeouts.
+
 package com.rafid.speechtotext.config;
 
 import org.springframework.context.annotation.Bean;

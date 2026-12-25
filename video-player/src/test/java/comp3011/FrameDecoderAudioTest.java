@@ -1,3 +1,5 @@
+// Uses mixed-audio.avi to check that decoding hands off independent video and PCM.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

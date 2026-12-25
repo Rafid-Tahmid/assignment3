@@ -1,3 +1,5 @@
+// Extracts and uploads subtitle audio on a background thread, one request at a time.
+
 
 package comp3011;
 

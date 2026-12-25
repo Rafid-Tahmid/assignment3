@@ -1,3 +1,5 @@
+// Compares the original and worker players while their windows resize.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

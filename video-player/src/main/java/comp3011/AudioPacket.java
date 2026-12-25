@@ -1,3 +1,5 @@
+// Owns a copy of decoded 16-bit PCM samples and their playback timing.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540

@@ -1,3 +1,5 @@
+// Wraps the active subtitle and draws it over the video frame.
+
 //making the subtitle visible on the video
 package comp3011;
 

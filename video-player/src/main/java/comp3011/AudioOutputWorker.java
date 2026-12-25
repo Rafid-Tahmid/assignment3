@@ -1,3 +1,5 @@
+// Feeds queued audio to the sound device at the right playback time.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540

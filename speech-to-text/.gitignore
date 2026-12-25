@@ -1,3 +1,5 @@
+# Ignores backend build output, local recordings and private settings.
+
 # Spring Boot generated help file
 HELP.md
 

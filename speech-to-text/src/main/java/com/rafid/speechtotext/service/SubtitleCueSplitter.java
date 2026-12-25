@@ -1,3 +1,5 @@
+// Uses word timings to break long Whisper segments into shorter cues.
+
 package com.rafid.speechtotext.service;
 
 import java.util.ArrayList;

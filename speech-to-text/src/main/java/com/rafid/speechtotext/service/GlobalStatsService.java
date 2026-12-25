@@ -1,3 +1,5 @@
+// Keeps token totals and audio seconds in sync across requests.
+
 package com.rafid.speechtotext.service;
 
 import com.rafid.speechtotext.model.GlobalStatsResponse;

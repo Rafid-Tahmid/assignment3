@@ -1,3 +1,5 @@
+// Starts the uptime clock when the web server is ready.
+
 package com.rafid.speechtotext.service;
 
 import java.time.Duration;

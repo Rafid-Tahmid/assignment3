@@ -1,3 +1,5 @@
+// Checks timed subtitle responses and rejects missing or empty uploads.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

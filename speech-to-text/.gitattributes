@@ -1,2 +1,4 @@
+# Keeps the Unix and Windows Maven wrappers on the right line endings.
+
 /mvnw text eol=lf
 *.cmd text eol=crlf

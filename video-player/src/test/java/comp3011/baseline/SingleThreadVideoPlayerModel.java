@@ -1,3 +1,5 @@
+// Original single-thread playback loop kept as the comparison baseline.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

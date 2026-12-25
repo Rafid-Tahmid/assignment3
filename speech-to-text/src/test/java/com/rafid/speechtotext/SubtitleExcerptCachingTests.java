@@ -1,3 +1,5 @@
+// Checks when an excerpt can reuse cached cues and when it still needs Whisper.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

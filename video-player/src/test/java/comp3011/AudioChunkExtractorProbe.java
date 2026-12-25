@@ -1,3 +1,5 @@
+// Manual console check for audio extraction and subtitle requests on a video.
+
 // OpenAI Codex assisted with testing this project.
 
 //Manually exercises those pieces together

@@ -1,3 +1,5 @@
+// Server start time, current time and uptime in seconds.
+
 package com.rafid.speechtotext.model;
 import java.time.Instant;
 

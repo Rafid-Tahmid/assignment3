@@ -1,3 +1,5 @@
+// Compares frame pixels and processing time for sequential and worker effects.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

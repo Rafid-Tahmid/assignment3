@@ -1,3 +1,5 @@
+// Checks audio timing, output controls and what happens when the device fails.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

@@ -1,3 +1,5 @@
+// Checks that the next subtitle takes over at the shared cue boundary.
+
 // OpenAI Codex assisted with testing this project.
 
 

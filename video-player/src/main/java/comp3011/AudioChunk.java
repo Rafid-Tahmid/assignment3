@@ -1,3 +1,5 @@
+// Temporary WAV file and its start time and length in the original video.
+
 // Holds the WAV’s location, starting position, and duration
 package comp3011;
 

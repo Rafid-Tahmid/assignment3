@@ -1,3 +1,5 @@
+// Turns upload and server errors into JSON responses.
+
 package com.rafid.speechtotext.controller;
 
 import java.time.Instant;

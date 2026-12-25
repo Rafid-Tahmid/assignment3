@@ -1,3 +1,5 @@
+// Uploads a WAV chunk and offsets the returned cue times to match the video.
+
 //Uploads the WAV to My server http://localhost:8080 and receives JSON
 package comp3011;
 

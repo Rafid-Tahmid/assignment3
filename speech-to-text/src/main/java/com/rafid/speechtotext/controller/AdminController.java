@@ -1,3 +1,5 @@
+// Serves uptime and accepts one graceful shutdown request.
+
 package com.rafid.speechtotext.controller;
 
 import java.time.Instant;

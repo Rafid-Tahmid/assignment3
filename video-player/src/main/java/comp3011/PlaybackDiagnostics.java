@@ -1,3 +1,5 @@
+// Handles optional playback logging and sets the FFmpeg log level.
+
 package comp3011;
 
 import static org.bytedeco.ffmpeg.global.avutil.AV_LOG_INFO;

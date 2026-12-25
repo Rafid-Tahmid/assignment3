@@ -1,3 +1,5 @@
+// Runs the decoder and effects together and hands off their queued output.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540

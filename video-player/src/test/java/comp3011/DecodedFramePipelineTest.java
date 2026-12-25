@@ -1,3 +1,5 @@
+// Checks that decoding and effects drain and stop cleanly, including with audio.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

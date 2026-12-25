@@ -1,3 +1,5 @@
+// Checks CLI options and compares help output with the exact text in cli-help.txt.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

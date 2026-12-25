@@ -1,3 +1,5 @@
+// Owns one run of the decoder, effects and audio, with its own playback clock.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540

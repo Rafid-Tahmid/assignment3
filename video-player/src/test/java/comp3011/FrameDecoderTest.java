@@ -1,3 +1,5 @@
+// Checks video frame copies, seeking and interruption while the queue is full.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

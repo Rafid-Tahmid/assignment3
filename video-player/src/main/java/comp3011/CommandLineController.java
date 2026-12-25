@@ -1,3 +1,5 @@
+// Parses the video path, launch options and effects in the order given.
+
 /*
  * Starter code supplied for Adelaide University COMP3011 Assignment 2.
  * Students are free to modify this file for assessment purposes.

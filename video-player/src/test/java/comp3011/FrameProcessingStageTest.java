@@ -1,3 +1,5 @@
+// Checks effect processing and cleanup when a worker is interrupted.
+
 // OpenAI Codex assisted with testing this project.
 
 /*

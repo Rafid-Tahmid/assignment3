@@ -1,3 +1,5 @@
+// Takes an audio upload and sends back plain transcript text in JSON.
+
 package com.rafid.speechtotext.controller;
 
 import com.rafid.speechtotext.exception.InvalidAudioUploadException;

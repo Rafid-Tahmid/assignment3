@@ -1,3 +1,5 @@
+// Shared media clock that keeps audio and video on the same timeline.
+
 /*
  * COMP3011 Assignment 2.
  * Author: Rafid — a1933540

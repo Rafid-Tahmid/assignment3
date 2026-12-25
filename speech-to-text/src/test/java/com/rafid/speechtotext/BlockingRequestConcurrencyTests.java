@@ -1,3 +1,5 @@
+// Checks that the live server handles more than 200 overlapping blocking requests.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

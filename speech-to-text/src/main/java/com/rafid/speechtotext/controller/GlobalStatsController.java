@@ -1,3 +1,5 @@
+// Serves the running token totals and processed audio seconds.
+
 
 package com.rafid.speechtotext.controller;
 

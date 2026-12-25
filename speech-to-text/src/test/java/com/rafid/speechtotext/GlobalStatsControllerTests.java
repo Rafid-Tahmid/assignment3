@@ -1,3 +1,5 @@
+// Checks how the stats endpoints report token counts and audio seconds.
+
 // OpenAI Codex assisted with testing this project.
 
 package com.rafid.speechtotext;

@@ -1,3 +1,5 @@
+// Raised when an uploaded audio file is empty.
+
 package com.rafid.speechtotext.exception;
 
 public class InvalidAudioUploadException extends RuntimeException {

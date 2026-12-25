@@ -1,3 +1,5 @@
+<!-- Records where the single-thread comparison code came from and what was kept. -->
+
 This is the Part 1 playback model at commit `263f23b`, before worker integration.
 It retains the supplied single-threaded scheduling, decoding, conversion, controls
 and pacing, with the completed Part 1 ordered effect selection. This is not an

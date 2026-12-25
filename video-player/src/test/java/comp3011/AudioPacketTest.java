@@ -1,3 +1,5 @@
+// Checks copying packed and planar PCM and rejecting unsupported sample types.
+
 // OpenAI Codex assisted with testing this project.
 
 /*
